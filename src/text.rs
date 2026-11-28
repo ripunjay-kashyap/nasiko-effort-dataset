@@ -37,6 +37,35 @@ pub fn word_count(s: &str) -> usize {
     s.split_whitespace().count()
 }
 
+/// Title-cases `s`: upper-cases the first letter of each space-separated word
+/// and lower-cases the rest. The small words `a`, `an`, `the`, `of`, `and`,
+/// `in` and `on` stay lower-case unless they are the first word.
+///
+/// `"the lord OF the rings"` becomes `"The Lord of the Rings"`.
+pub fn title_case(s: &str) -> String {
+    const SMALL: [&str; 7] = ["a", "an", "the", "of", "and", "in", "on"];
+    let mut seen_word = false;
+    s.split(' ')
+        .map(|w| {
+            if w.is_empty() {
+                return String::new();
+            }
+            let lower = w.to_lowercase();
+            let is_first = !seen_word;
+            seen_word = true;
+            if !is_first && SMALL.contains(&lower.as_str()) {
+                return lower;
+            }
+            let mut chars = lower.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().chain(chars).collect(),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Shortens `s` to at most `max_chars` characters, ending in `…` when cut.
 ///
 /// `truncate("héllo", 4)` becomes `"hél…"`. With `max_chars == 0` a non-empty
@@ -113,6 +142,15 @@ mod tests {
         assert_eq!(truncate("héllo", 4), "hél…");
         assert_eq!(truncate("héllo", 1), "…");
         assert_eq!(truncate("", 0), "");
+    }
+
+    #[test]
+    fn title_case_capitalizes_words_and_keeps_small_words_lower() {
+        assert_eq!(title_case("the lord OF the rings"), "The Lord of the Rings");
+        assert_eq!(title_case("war and peace"), "War and Peace");
+        assert_eq!(title_case("and then"), "And Then");
+        assert_eq!(title_case("  a  tale "), "  A  Tale ");
+        assert_eq!(title_case(""), "");
     }
 
     #[test]
