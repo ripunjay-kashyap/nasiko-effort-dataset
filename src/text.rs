@@ -13,7 +13,7 @@ pub fn slugify(s: &str) -> String {
 
 /// Counts the words in `s`, split on whitespace.
 pub fn word_count(s: &str) -> usize {
-    s.split(' ').count()
+    s.split_whitespace().count()
 }
 
 #[cfg(test)]
@@ -28,5 +28,12 @@ mod tests {
     #[test]
     fn word_count_counts_words() {
         assert_eq!(word_count("one two three"), 3);
+    }
+
+    #[test]
+    fn word_count_splits_on_any_whitespace() {
+        assert_eq!(word_count(""), 0);
+        assert_eq!(word_count("a  b"), 2);
+        assert_eq!(word_count("a \t b\n"), 2);
     }
 }
