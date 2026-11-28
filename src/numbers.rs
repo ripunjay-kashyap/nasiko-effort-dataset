@@ -19,6 +19,21 @@ pub fn mean(xs: &[f64]) -> Option<f64> {
     Some(xs.iter().sum::<f64>() / xs.len() as f64)
 }
 
+/// The median of `xs`, or `None` when it is empty. Does not reorder `xs`.
+pub fn median(xs: &[f64]) -> Option<f64> {
+    if xs.is_empty() {
+        return None;
+    }
+    let mut sorted = xs.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let mid = sorted.len() / 2;
+    if sorted.len() % 2 == 1 {
+        Some(sorted[mid])
+    } else {
+        Some((sorted[mid - 1] + sorted[mid]) / 2.0)
+    }
+}
+
 /// `n` as a Roman numeral, or `None` when `n` is outside `1..=3999`.
 pub fn to_roman(n: u32) -> Option<String> {
     if !(1..=3999).contains(&n) {
@@ -90,6 +105,17 @@ mod tests {
     fn mean_of_empty_is_none() {
         assert_eq!(mean(&[]), None);
         assert_eq!(mean(&[1.0, 2.0, 3.0]), Some(2.0));
+    }
+
+    #[test]
+    fn median_handles_empty_odd_even_and_keeps_order() {
+        assert_eq!(median(&[]), None);
+        assert_eq!(median(&[5.0]), Some(5.0));
+        assert_eq!(median(&[3.0, 1.0, 2.0]), Some(2.0));
+        assert_eq!(median(&[4.0, 1.0, 3.0, 2.0]), Some(2.5));
+        let xs = [3.0, 1.0, 2.0];
+        median(&xs);
+        assert_eq!(xs, [3.0, 1.0, 2.0]);
     }
 
     #[test]
