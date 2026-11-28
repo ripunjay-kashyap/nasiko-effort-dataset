@@ -91,6 +91,21 @@ pub fn parse_duration_secs(s: &str) -> Option<u64> {
     Some(total)
 }
 
+/// `n` bytes in 1024-based units (`B`, `KiB`, ... `TiB`), one decimal above bytes.
+pub fn human_bytes(n: u64) -> String {
+    const UNITS: [&str; 4] = ["KiB", "MiB", "GiB", "TiB"];
+    if n < 1024 {
+        return format!("{n} B");
+    }
+    let mut value = n as f64 / 1024.0;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,5 +164,17 @@ mod tests {
         assert_eq!(parse_duration_secs("1h1h"), None);
         assert_eq!(parse_duration_secs("h"), None);
         assert_eq!(parse_duration_secs("+5s"), None);
+    }
+
+    #[test]
+    fn human_bytes_uses_binary_units() {
+        assert_eq!(human_bytes(0), "0 B");
+        assert_eq!(human_bytes(1023), "1023 B");
+        assert_eq!(human_bytes(1024), "1.0 KiB");
+        assert_eq!(human_bytes(1536), "1.5 KiB");
+        assert_eq!(human_bytes(1048576), "1.0 MiB");
+        assert_eq!(human_bytes(1 << 30), "1.0 GiB");
+        assert_eq!(human_bytes(1 << 40), "1.0 TiB");
+        assert_eq!(human_bytes(1 << 50), "1024.0 TiB");
     }
 }
