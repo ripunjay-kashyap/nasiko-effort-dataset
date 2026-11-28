@@ -79,6 +79,30 @@ pub fn wrap(s: &str, width: usize) -> Vec<String> {
     lines
 }
 
+/// Upper-cases the first letter of each whitespace-separated word and
+/// lower-cases the rest, joining words with single spaces. The small words
+/// `a`, `an`, `the`, `of`, `and`, `in` and `on` stay lower-case unless first.
+///
+/// `"the lord OF the rings"` becomes `"The Lord of the Rings"`.
+pub fn title_case(s: &str) -> String {
+    const SMALL: [&str; 7] = ["a", "an", "the", "of", "and", "in", "on"];
+    s.split_whitespace()
+        .enumerate()
+        .map(|(i, w)| {
+            let lower = w.to_lowercase();
+            if i > 0 && SMALL.contains(&lower.as_str()) {
+                return lower;
+            }
+            let mut chars = lower.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().chain(chars).collect(),
+                None => lower,
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,5 +147,13 @@ mod tests {
         assert_eq!(wrap("a verylongword b", 4), ["a", "verylongword", "b"]);
         assert!(wrap("", 5).is_empty());
         assert!(wrap("   ", 5).is_empty());
+    }
+
+    #[test]
+    fn title_case_keeps_small_words_lower() {
+        assert_eq!(title_case("the lord OF the rings"), "The Lord of the Rings");
+        assert_eq!(title_case("AN apple a day"), "An Apple a Day");
+        assert_eq!(title_case("élan in paris"), "Élan in Paris");
+        assert_eq!(title_case(""), "");
     }
 }
