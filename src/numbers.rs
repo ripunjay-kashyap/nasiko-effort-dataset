@@ -2,6 +2,7 @@
 
 /// Clamps `x` into `[lo, hi]`.
 pub fn clamp(x: i64, lo: i64, hi: i64) -> i64 {
+    let (lo, hi) = if lo > hi { (hi, lo) } else { (lo, hi) };
     if x < lo {
         lo
     } else if x > hi {
@@ -99,6 +100,13 @@ mod tests {
         assert_eq!(clamp(-5, 0, 10), 0);
         assert_eq!(clamp(15, 0, 10), 10);
         assert_eq!(clamp(5, 0, 10), 5);
+    }
+
+    #[test]
+    fn clamp_accepts_reversed_bounds() {
+        assert_eq!(clamp(5, 10, 0), 5);
+        assert_eq!(clamp(-1, 10, 0), 0);
+        assert_eq!(clamp(15, 10, 0), 10);
     }
 
     #[test]
