@@ -53,6 +53,32 @@ pub fn truncate(s: &str, max_chars: usize) -> String {
     out
 }
 
+/// Greedily wraps the whitespace-separated words of `s` into lines of at most
+/// `width` characters, joined with single spaces. A word longer than `width`
+/// gets a line of its own.
+pub fn wrap(s: &str, width: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    let mut line_len = 0;
+    for word in s.split_whitespace() {
+        let word_len = word.chars().count();
+        if line_len > 0 && line_len + 1 + word_len > width {
+            lines.push(std::mem::take(&mut line));
+            line_len = 0;
+        }
+        if line_len > 0 {
+            line.push(' ');
+            line_len += 1;
+        }
+        line.push_str(word);
+        line_len += word_len;
+    }
+    if line_len > 0 {
+        lines.push(line);
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,5 +113,15 @@ mod tests {
         assert_eq!(truncate("héllo", 4), "hél…");
         assert_eq!(truncate("héllo", 1), "…");
         assert_eq!(truncate("", 0), "");
+    }
+
+    #[test]
+    fn wrap_greedy_by_chars() {
+        assert_eq!(wrap("the quick brown fox", 10), ["the quick", "brown fox"]);
+        assert_eq!(wrap("  a \t b\n c ", 3), ["a b", "c"]);
+        assert_eq!(wrap("héllo wörld", 5), ["héllo", "wörld"]);
+        assert_eq!(wrap("a verylongword b", 4), ["a", "verylongword", "b"]);
+        assert!(wrap("", 5).is_empty());
+        assert!(wrap("   ", 5).is_empty());
     }
 }
