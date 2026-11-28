@@ -50,6 +50,39 @@ pub fn to_roman(n: u32) -> Option<String> {
     Some(out)
 }
 
+/// Parses a duration like `"1h30m"`, `"45s"` or `"1h2m3s"` into seconds.
+///
+/// Units must appear in the order h, m, s, each at most once, and each must
+/// follow a number. Returns `None` for anything else, including empty input.
+pub fn parse_duration_secs(s: &str) -> Option<u64> {
+    if s.is_empty() {
+        return None;
+    }
+    let mut rest = s;
+    let mut total: u64 = 0;
+    let mut last_rank = 0;
+    while !rest.is_empty() {
+        let digits = rest.find(|c: char| !c.is_ascii_digit())?;
+        if digits == 0 {
+            return None;
+        }
+        let n: u64 = rest[..digits].parse().ok()?;
+        let (rank, multiplier) = match rest[digits..].chars().next()? {
+            'h' => (1, 3600),
+            'm' => (2, 60),
+            's' => (3, 1),
+            _ => return None,
+        };
+        if rank <= last_rank {
+            return None;
+        }
+        last_rank = rank;
+        total = total.checked_add(n.checked_mul(multiplier)?)?;
+        rest = &rest[digits + 1..];
+    }
+    Some(total)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,5 +108,23 @@ mod tests {
         assert_eq!(to_roman(3999).as_deref(), Some("MMMCMXCIX"));
         assert_eq!(to_roman(0), None);
         assert_eq!(to_roman(4000), None);
+    }
+
+    #[test]
+    fn parse_duration_secs_accepts_ordered_units() {
+        assert_eq!(parse_duration_secs("1h30m"), Some(5400));
+        assert_eq!(parse_duration_secs("45s"), Some(45));
+        assert_eq!(parse_duration_secs("2h"), Some(7200));
+        assert_eq!(parse_duration_secs("1h2m3s"), Some(3723));
+    }
+
+    #[test]
+    fn parse_duration_secs_rejects_invalid_input() {
+        assert_eq!(parse_duration_secs(""), None);
+        assert_eq!(parse_duration_secs("10"), None);
+        assert_eq!(parse_duration_secs("1x"), None);
+        assert_eq!(parse_duration_secs("5m1h"), None);
+        assert_eq!(parse_duration_secs("1h1h"), None);
+        assert_eq!(parse_duration_secs("h"), None);
     }
 }
