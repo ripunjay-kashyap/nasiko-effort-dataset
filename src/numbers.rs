@@ -50,6 +50,27 @@ pub fn to_roman(n: u32) -> Option<String> {
     Some(out)
 }
 
+/// Seconds in a duration like `"1h30m"`: units `h`, `m`, `s` in that order,
+/// each at most once. `None` for anything else, or on overflow.
+pub fn parse_duration_secs(s: &str) -> Option<u64> {
+    if s.is_empty() {
+        return None;
+    }
+    let mut rest = s;
+    let mut total: u64 = 0;
+    for (unit, secs) in [('h', 3600), ('m', 60), ('s', 1)] {
+        if let Some((num, tail)) = rest.split_once(unit) {
+            // `u64::from_str` alone would accept a leading `+`.
+            if !num.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            total = total.checked_add(num.parse::<u64>().ok()?.checked_mul(secs)?)?;
+            rest = tail;
+        }
+    }
+    rest.is_empty().then_some(total)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,5 +96,17 @@ mod tests {
         assert_eq!(to_roman(3999).as_deref(), Some("MMMCMXCIX"));
         assert_eq!(to_roman(0), None);
         assert_eq!(to_roman(4000), None);
+    }
+
+    #[test]
+    fn parse_duration_secs_reads_h_m_s() {
+        assert_eq!(parse_duration_secs("1h30m"), Some(5400));
+        assert_eq!(parse_duration_secs("45s"), Some(45));
+        assert_eq!(parse_duration_secs("2h"), Some(7200));
+        assert_eq!(parse_duration_secs("1h2m3s"), Some(3723));
+        for bad in ["", "10", "1x", "5m1h", "1h1h", "h", "+5s", "1h30", "5s "] {
+            assert_eq!(parse_duration_secs(bad), None, "{bad:?}");
+        }
+        assert_eq!(parse_duration_secs("18446744073709551615h"), None);
     }
 }
