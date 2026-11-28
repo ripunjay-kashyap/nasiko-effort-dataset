@@ -2,13 +2,34 @@
 
 /// Lower-cases `s` and joins its alphanumeric words with `-`.
 ///
-/// `"Hello, World!"` becomes `"hello-world"`.
+/// `"Hello, World!"` becomes `"hello-world"`. Common Latin accented letters
+/// are folded to ASCII, so `"Café Déjà Vu"` becomes `"cafe-deja-vu"`.
 pub fn slugify(s: &str) -> String {
     s.split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
-        .map(str::to_lowercase)
+        .map(|w| {
+            w.to_lowercase()
+                .chars()
+                .map(fold_accent)
+                .collect::<String>()
+        })
         .collect::<Vec<_>>()
         .join("-")
+}
+
+/// Maps a lower-case accented Latin letter to its plain ASCII letter.
+fn fold_accent(c: char) -> char {
+    match c {
+        'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'ç' => 'c',
+        'è' | 'é' | 'ê' | 'ë' => 'e',
+        'ì' | 'í' | 'î' | 'ï' => 'i',
+        'ñ' => 'n',
+        'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o',
+        'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        _ => c,
+    }
 }
 
 /// Counts the words in `s`, split on whitespace.
@@ -39,6 +60,12 @@ mod tests {
     #[test]
     fn slugify_joins_words() {
         assert_eq!(slugify("Hello, World!"), "hello-world");
+    }
+
+    #[test]
+    fn slugify_folds_accents() {
+        assert_eq!(slugify("Café Déjà Vu"), "cafe-deja-vu");
+        assert_eq!(slugify("ÀÉÎÕÜ çñý ÿ Ç"), "aeiou-cny-y-c");
     }
 
     #[test]
