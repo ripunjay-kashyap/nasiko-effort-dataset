@@ -79,6 +79,33 @@ pub fn wrap(s: &str, width: usize) -> Vec<String> {
     lines
 }
 
+/// Upper-cases the first letter of each whitespace-separated word and
+/// lower-cases the rest, keeping whitespace as is. The small words `a`, `an`,
+/// `the`, `of`, `and`, `in` and `on` stay lower-case unless they come first.
+///
+/// `"the lord OF the rings"` becomes `"The Lord of the Rings"`.
+pub fn title_case(s: &str) -> String {
+    const SMALL: [&str; 7] = ["a", "an", "the", "of", "and", "in", "on"];
+    let mut out = String::with_capacity(s.len());
+    let mut first = true;
+    for piece in s.split_inclusive(char::is_whitespace) {
+        let word = piece.trim_end_matches(char::is_whitespace);
+        let lower = word.to_lowercase();
+        if word.is_empty() || (!first && SMALL.contains(&lower.as_str())) {
+            out.push_str(&lower);
+        } else {
+            let mut chars = lower.chars();
+            if let Some(c) = chars.next() {
+                out.extend(c.to_uppercase());
+                out.push_str(chars.as_str());
+            }
+            first = false;
+        }
+        out.push_str(&piece[word.len()..]);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,5 +150,14 @@ mod tests {
         assert_eq!(wrap("a verylongword b", 4), ["a", "verylongword", "b"]);
         assert!(wrap("", 5).is_empty());
         assert!(wrap("   ", 5).is_empty());
+    }
+
+    #[test]
+    fn title_case_keeps_small_words_lower() {
+        assert_eq!(title_case("the lord OF the rings"), "The Lord of the Rings");
+        assert_eq!(title_case("AN apple a day"), "An Apple a Day");
+        assert_eq!(title_case("  war  and\tpeace "), "  War  and\tPeace ");
+        assert_eq!(title_case("éCOLE ON île"), "École on Île");
+        assert_eq!(title_case(""), "");
     }
 }
