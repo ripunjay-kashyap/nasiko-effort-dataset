@@ -106,6 +106,23 @@ pub fn human_bytes(n: u64) -> String {
     format!("{value:.1} {}", UNITS[unit])
 }
 
+/// Greatest common divisor of `a` and `b`; `gcd(0, 0)` is 0.
+pub fn gcd(mut a: u64, mut b: u64) -> u64 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
+}
+
+/// Least common multiple of `a` and `b`, or `None` when it overflows `u64`.
+/// `lcm(0, n)` is `Some(0)`.
+pub fn lcm(a: u64, b: u64) -> Option<u64> {
+    if a == 0 || b == 0 {
+        return Some(0);
+    }
+    (a / gcd(a, b)).checked_mul(b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,5 +193,28 @@ mod tests {
         assert_eq!(human_bytes(1 << 30), "1.0 GiB");
         assert_eq!(human_bytes(1 << 40), "1.0 TiB");
         assert_eq!(human_bytes(1 << 50), "1024.0 TiB");
+    }
+
+    #[test]
+    fn gcd_uses_euclid() {
+        assert_eq!(gcd(0, 0), 0);
+        assert_eq!(gcd(0, 7), 7);
+        assert_eq!(gcd(7, 0), 7);
+        assert_eq!(gcd(12, 18), 6);
+        assert_eq!(gcd(18, 12), 6);
+        assert_eq!(gcd(17, 5), 1);
+        assert_eq!(gcd(u64::MAX, u64::MAX), u64::MAX);
+    }
+
+    #[test]
+    fn lcm_reports_overflow() {
+        assert_eq!(lcm(0, 0), Some(0));
+        assert_eq!(lcm(0, 5), Some(0));
+        assert_eq!(lcm(5, 0), Some(0));
+        assert_eq!(lcm(4, 6), Some(12));
+        assert_eq!(lcm(7, 1), Some(7));
+        assert_eq!(lcm(u64::MAX, u64::MAX), Some(u64::MAX));
+        assert_eq!(lcm(u64::MAX, 2), None);
+        assert_eq!(lcm(1 << 32, (1 << 32) + 1), None);
     }
 }
