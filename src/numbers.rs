@@ -50,6 +50,31 @@ pub fn to_roman(n: u32) -> Option<String> {
     Some(out)
 }
 
+/// Parses durations like `"1h30m"` or `"45s"` into seconds. Units must appear in
+/// the order h, m, s, each at most once; anything else is `None`.
+pub fn parse_duration_secs(s: &str) -> Option<u64> {
+    const UNITS: [(char, u64); 3] = [('h', 3600), ('m', 60), ('s', 1)];
+    let mut rest = s;
+    let mut next_unit = 0;
+    let mut total: u64 = 0;
+    while !rest.is_empty() {
+        let digits = rest.find(|c: char| !c.is_ascii_digit())?;
+        if digits == 0 {
+            return None;
+        }
+        let n: u64 = rest[..digits].parse().ok()?;
+        let unit = rest[digits..].chars().next()?;
+        let i = next_unit + UNITS[next_unit..].iter().position(|&(u, _)| u == unit)?;
+        total = total.checked_add(n.checked_mul(UNITS[i].1)?)?;
+        next_unit = i + 1;
+        rest = &rest[digits + 1..];
+    }
+    if next_unit == 0 {
+        return None;
+    }
+    Some(total)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,5 +100,20 @@ mod tests {
         assert_eq!(to_roman(3999).as_deref(), Some("MMMCMXCIX"));
         assert_eq!(to_roman(0), None);
         assert_eq!(to_roman(4000), None);
+    }
+
+    #[test]
+    fn parse_duration_secs_reads_h_m_s() {
+        assert_eq!(parse_duration_secs("1h30m"), Some(5400));
+        assert_eq!(parse_duration_secs("45s"), Some(45));
+        assert_eq!(parse_duration_secs("2h"), Some(7200));
+        assert_eq!(parse_duration_secs("1h2m3s"), Some(3723));
+        assert_eq!(parse_duration_secs(""), None);
+        assert_eq!(parse_duration_secs("10"), None);
+        assert_eq!(parse_duration_secs("1x"), None);
+        assert_eq!(parse_duration_secs("5m1h"), None);
+        assert_eq!(parse_duration_secs("1h1h"), None);
+        assert_eq!(parse_duration_secs("h"), None);
+        assert_eq!(parse_duration_secs("+5s"), None);
     }
 }
