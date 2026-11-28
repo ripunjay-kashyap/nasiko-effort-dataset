@@ -79,6 +79,30 @@ pub fn wrap(s: &str, width: usize) -> Vec<String> {
     lines
 }
 
+/// Upper-cases the first letter of each whitespace-separated word and
+/// lower-cases the rest, joining words with single spaces. `a`, `an`, `the`,
+/// `of`, `and`, `in` and `on` stay lower-case unless they come first.
+pub fn title_case(s: &str) -> String {
+    s.split_whitespace()
+        .enumerate()
+        .map(|(i, word)| {
+            let word = word.to_lowercase();
+            let minor = ["a", "an", "the", "of", "and", "in", "on"].contains(&word.as_str());
+            if i > 0 && minor {
+                return word;
+            }
+            let mut chars = word.chars();
+            chars
+                .next()
+                .into_iter()
+                .flat_map(char::to_uppercase)
+                .chain(chars)
+                .collect()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,6 +137,14 @@ mod tests {
         assert_eq!(truncate("héllo", 4), "hél…");
         assert_eq!(truncate("héllo", 1), "…");
         assert_eq!(truncate("", 0), "");
+    }
+
+    #[test]
+    fn title_case_keeps_minor_words_lower() {
+        assert_eq!(title_case("the lord OF the rings"), "The Lord of the Rings");
+        assert_eq!(title_case("A AN THE OF AND IN ON"), "A an the of and in on");
+        assert_eq!(title_case("éCOLE of ÉTÉ"), "École of Été");
+        assert_eq!(title_case(""), "");
     }
 
     #[test]
