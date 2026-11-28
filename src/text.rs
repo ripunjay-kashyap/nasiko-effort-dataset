@@ -32,6 +32,27 @@ fn fold_accent(c: char) -> char {
     }
 }
 
+/// Upper-cases the first letter of each whitespace-separated word of `s` and
+/// lower-cases the rest, joining words with single spaces. `a`, `an`, `the`,
+/// `of`, `and`, `in` and `on` stay lower-case unless first.
+pub fn title_case(s: &str) -> String {
+    s.split_whitespace()
+        .enumerate()
+        .map(|(i, w)| {
+            let w = w.to_lowercase();
+            if i > 0 && matches!(w.as_str(), "a" | "an" | "the" | "of" | "and" | "in" | "on") {
+                return w;
+            }
+            let mut chars = w.chars();
+            chars
+                .next()
+                .map(|c| c.to_uppercase().chain(chars).collect())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Counts the words in `s`, split on whitespace.
 pub fn word_count(s: &str) -> usize {
     s.split_whitespace().count()
@@ -113,6 +134,14 @@ mod tests {
         assert_eq!(truncate("héllo", 4), "hél…");
         assert_eq!(truncate("héllo", 1), "…");
         assert_eq!(truncate("", 0), "");
+    }
+
+    #[test]
+    fn title_case_keeps_minor_words_lower() {
+        assert_eq!(title_case("the lord OF the rings"), "The Lord of the Rings");
+        assert_eq!(title_case("A AN THE OF AND IN ON"), "A an the of and in on");
+        assert_eq!(title_case("éCOLE onward"), "École Onward");
+        assert_eq!(title_case(""), "");
     }
 
     #[test]
