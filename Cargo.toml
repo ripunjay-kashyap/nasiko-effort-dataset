@@ -1,0 +1,8 @@
+[package]
+name = "textkit"
+version = "0.1.0"
+edition = "2021"
+description = "Small text and number helpers. A tiny eval dataset repo for Nasiko."
+license = "MIT"
+
+[dependencies]
